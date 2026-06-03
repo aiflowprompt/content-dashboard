@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content Agent V1</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f7f7f8; --bg3: #f0f0f1;
+    --border: #e4e4e7; --border2: #d1d1d6;
+    --text: #18181b; --text2: #52525b; --text3: #a1a1aa;
+    --blue: #3b82f6; --blue-bg: #eff6ff; --blue-text: #1d4ed8;
+    --green-bg: #f0fdf4; --green-text: #166534;
+    --red-bg: #fef2f2; --red-text: #991b1b;
+    --radius: 10px; --radius-sm: 6px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+  .container { max-width: 700px; margin: 0 auto; padding: 2rem 1.25rem; }
+  h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: 2px; }
+  .subtitle { font-size: 13px; color: var(--text3); margin-bottom: 1.5rem; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text3); margin-bottom: 1.5rem; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; gap: 2px; }
+  .tab { padding: 8px 16px; font-size: 13px; font-weight: 500; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text3); cursor: pointer; margin-bottom: -1px; transition: all .15s; }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .gig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+  .gig-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; cursor: pointer; transition: all .15s; background: var(--bg); }
+  .gig-card:hover { border-color: var(--border2); background: var(--bg2); }
+  .gig-card.active { border-color: var(--blue); background: var(--blue-bg); }
+  .gig-card .gt { font-size: 12px; font-weight: 600; color: var(--text); margin-top: 4px; }
+  .gig-card .gs { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .gig-card.active .gt, .gig-card.active .gs { color: var(--blue-text); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.25rem; }
+  .pill { padding: 5px 13px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); background: none; color: var(--text3); cursor: pointer; transition: all .15s; }
+  .pill:hover { border-color: var(--border2); color: var(--text); }
+  .pill.active { background: var(--bg); border-color: var(--text); color: var(--text); font-weight: 600; }
+  .wc-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .wc-row label { font-size: 12px; color: var(--text3); }
+  .wc-row input { flex: 1; accent-color: var(--blue); }
+  .wc-row span { font-size: 13px; font-weight: 600; min-width: 36px; text-align: right; }
+  .btn-primary { width: 100%; padding: 11px; background: var(--text); color: #fff; border: none; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity .15s; margin-bottom: 8px; }
+  .btn-primary:hover { opacity: .85; }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-outline { width: 100%; padding: 11px; background: none; color: var(--text); border: 1px solid var(--border2); border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .btn-outline:hover { background: var(--bg2); }
+  .btn-outline:disabled { opacity: .4; cursor: not-allowed; }
+  .output { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-top: 12px; background: var(--bg); }
+  .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .output-meta { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
+  .copy-btn { padding: 4px 10px; font-size: 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; color: var(--text3); cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all .15s; }
+  .copy-btn:hover { background: var(--bg2); color: var(--text); }
+  .output-text { font-size: 14px; line-height: 1.75; white-space: pre-wrap; color: var(--text); }
+  .dots { display: flex; gap: 4px; align-items: center; padding: 1rem 0; }
+  .dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: blink 1.2s infinite; }
+  .dots span:nth-child(2) { animation-delay: .2s; }
+  .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,100%{opacity:.2} 50%{opacity:1} }
+  .err { padding: 12px; border-radius: var(--radius-sm); background: var(--red-bg); color: var(--red-text); font-size: 13px; margin-top: 12px; }
+  .info { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--blue-bg); color: var(--blue-text); font-size: 12px; margin-bottom: 1.25rem; line-height: 1.6; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .badge-tw { background: #dbeafe; color: #1d4ed8; }
+  .badge-li { background: #dcfce7; color: #166534; }
+  .badge-ig { background: #fce7f3; color: #9d174d; }
+  .badge-tk { background: #ede9fe; color: #6d28d9; }
+  .badge-bl { background: #fef9c3; color: #854d0e; }
+  .prog-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin: 1rem 0; }
+  .prog-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 4px; text-align: center; transition: all .3s; }
+  .prog-item .pn { font-size: 10px; font-weight: 600; color: var(--text3); margin-top: 4px; }
+  .prog-item .pi { font-size: 18px; color: var(--text3); }
+  .prog-item.running { border-color: var(--blue); background: var(--blue-bg); }
+  .prog-item.running .pn, .prog-item.running .pi { color: var(--blue-text); }
+  .prog-item.done { border-color: #22c55e; background: var(--green-bg); }
+  .prog-item.done .pn, .prog-item.done .pi { color: var(--green-text); }
+  .prog-item.fail { border-color: #ef4444; background: var(--red-bg); }
+  .prog-item.fail .pn { color: var(--red-text); }
+  .batch-results { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .copy-all { width: 100%; padding: 10px; background: none; border: 1px solid var(--border2); border-radius: var(--radius); font-size: 13px; font-weight: 600; color: var(--text3); cursor: pointer; margin-top: 10px; transition: all .15s; }
+  .copy-all:hover { background: var(--bg2); color: var(--text); }
+  .sched-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 1.5rem; }
+  .day { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 8px; background: var(--bg); }
+  .day-name { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
+  .dp { font-size: 11px; padding: 3px 6px; border-radius: 4px; margin-bottom: 3px; }
+  .tw { background: #dbeafe; color: #1d4ed8; }
+  .li { background: #dcfce7; color: #166534; }
+  .ig { background: #fce7f3; color: #9d174d; }
+  .bl { background: #fef9c3; color: #854d0e; }
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 1.5rem; }
+  .stat { background: var(--bg2); border-radius: var(--radius-sm); padding: 12px; }
+  .stat-l { font-size: 11px; color: var(--text3); margin-bottom: 3px; }
+  .stat-v { font-size: 22px; font-weight: 700; }
+  .stat-s { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .strat-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 10px; }
+  .strat-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .strat-desc { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .hook { font-size: 13px; padding: 9px 12px; border-radius: var(--radius-sm); background: var(--bg2); margin-bottom: 6px; line-height: 1.5; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+  @media(max-width:480px){ .gig-grid{grid-template-columns:1fr} .sched-grid{grid-template-columns:repeat(2,1fr)} .prog-grid{grid-template-columns:repeat(3,1fr)} }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>✍️ Content Agent V1</h1>
+  <p class="subtitle">Generate Fiverr funnel content across all platforms</p>
+  <div class="status"><span class="dot"></span> Live — content-agent-api · Groq / Llama-3.3-70b</div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab(event,'generate')">Generate</button>
+    <button class="tab" onclick="switchTab(event,'batch')">Batch</button>
+    <button class="tab" onclick="switchTab(event,'schedule')">Schedule</button>
+    <button class="tab" onclick="switchTab(event,'strategy')">Strategy</button>
+  </div>
+
+  <!-- GENERATE -->
+  <div class="panel active" id="tab-generate">
+    <div class="label">Fiverr gig</div>
+    <div class="gig-grid">
+      <div class="gig-card active" onclick="selGig(this,'cold emails, outreach sequences, and newsletters','Email / Outreach')">
+        <i class="fa-regular fa-envelope fa-lg"></i>
+        <div class="gt">Cold Emails & Outreach</div><div class="gs">Sequences · newsletters</div>
+      </div>
+      <div class="gig-card" onclick="selGig(this,'professional content writing for any content type','Report / Brief')">
+        <i class="fa-regular fa-file-lines fa-lg"></i>
+        <div class="gt">Content Writing</div><div class="gs">Any content type</div>
+      </div>
+      <div class="gig-card" onclick="selGig(this,'SEO blog post or article on any topic','Blog post / Article')">
+        <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+        <div class="gt">SEO Blog Posts</div><div class="gs">Articles · any topic</div>
+      </div>
+      <div class="gig-card" onclick="selGig(this,'engaging social media content for any platform','Social media copy')">
+        <i class="fa-brands fa-instagram fa-lg"></i>
+        <div class="gt">Social Media Content</div><div class="gs">Any platform</div>
+      </div>
+    </div>
+    <div class="label">Platform</div>
+    <div class="row" id="plat-row">
+      <button class="pill active" onclick="selPlat(this,'Twitter/X')">Twitter/X</button>
+      <button class="pill" onclick="selPlat(this,'LinkedIn')">LinkedIn</button>
+      <button class="pill" onclick="selPlat(this,'Instagram')">Instagram</button>
+      <button class="pill" onclick="selPlat(this,'TikTok')">TikTok</button>
+      <button class="pill" onclick="selPlat(this,'Blog')">Blog</button>
+    </div>
+    <div class="label">Tone</div>
+    <div class="row" id="tone-row">
+      <button class="pill active" onclick="selTone(this,'tone-row')">Authority</button>
+      <button class="pill" onclick="selTone(this,'tone-row')">Conversational</button>
+      <button class="pill" onclick="selTone(this,'tone-row')">Urgent</button>
+      <button class="pill" onclick="selTone(this,'tone-row')">Story-driven</button>
+      <button class="pill" onclick="selTone(this,'tone-row')">Educational</button>
+      <button class="pill" onclick="selTone(this,'tone-row')">Persuasive</button>
+    </div>
+    <div class="label">Word count</div>
+    <div class="wc-row">
+      <label>Short</label>
+      <input type="range" min="100" max="800" value="300" step="50" id="wc" oninput="document.getElementById('wc-v').textContent=this.value">
+      <label>Long</label>
+      <span id="wc-v">300</span>
+    </div>
+    <button class="btn-primary" id="gen-btn" onclick="doSingle()">✨ Generate content</button>
+    <div id="single-out"></div>
+  </div>
+
+  <!-- BATCH -->
+  <div class="panel" id="tab-batch">
+    <div class="label">Fiverr gig to promote</div>
+    <div class="gig-grid">
+      <div class="gig-card active" onclick="selBatchGig(this,'cold emails, outreach sequences, and newsletters','Email / Outreach')">
+        <i class="fa-regular fa-envelope fa-lg"></i>
+        <div class="gt">Cold Emails & Outreach</div><div class="gs">Sequences · newsletters</div>
+      </div>
+      <div class="gig-card" onclick="selBatchGig(this,'professional content writing for any content type','Report / Brief')">
+        <i class="fa-regular fa-file-lines fa-lg"></i>
+        <div class="gt">Content Writing</div><div class="gs">Any content type</div>
+      </div>
+      <div class="gig-card" onclick="selBatchGig(this,'SEO blog post or article on any topic','Blog post / Article')">
+        <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+        <div class="gt">SEO Blog Posts</div><div class="gs">Articles · any topic</div>
+      </div>
+      <div class="gig-card" onclick="selBatchGig(this,'engaging social media content for any platform','Social media copy')">
+        <i class="fa-brands fa-instagram fa-lg"></i>
+        <div class="gt">Social Media Content</div><div class="gs">Any platform</div>
+      </div>
+    </div>
+    <div class="label">Tone</div>
+    <div class="row" id="btone-row">
+      <button class="pill active" onclick="selTone(this,'btone-row')">Authority</button>
+      <button class="pill" onclick="selTone(this,'btone-row')">Conversational</button>
+      <button class="pill" onclick="selTone(this,'btone-row')">Urgent</button>
+      <button class="pill" onclick="selTone(this,'btone-row')">Story-driven</button>
+      <button class="pill" onclick="selTone(this,'btone-row')">Educational</button>
+    </div>
+    <div class="info">⚡ Generates Twitter/X, LinkedIn, Instagram, TikTok, and Blog all at once. Takes ~2 min. All 5 posts ready to copy.</div>
+    <button class="btn-outline" id="batch-btn" onclick="doBatch()">▶ Generate all 5 platforms at once</button>
+    <div id="batch-prog"></div>
+    <div id="batch-out"></div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="panel" id="tab-schedule">
+    <div class="stats">
+      <div class="stat"><div class="stat-l">Posts / week</div><div class="stat-v">14</div><div class="stat-s">all platforms</div></div>
+      <div class="stat"><div class="stat-l">Gigs covered</div><div class="stat-v">4</div><div class="stat-s">rotating weekly</div></div>
+      <div class="stat"><div class="stat-l">Blog posts</div><div class="stat-v">2</div><div class="stat-s">per week · SEO</div></div>
+    </div>
+    <div class="label">Weekly posting map</div>
+    <div class="sched-grid">
+      <div class="day"><div class="day-name">Mon</div><div class="dp tw">Twitter thread</div><div class="dp li">LinkedIn post</div><div class="dp bl">Blog article</div></div>
+      <div class="day"><div class="day-name">Tue</div><div class="dp ig">IG caption</div><div class="dp tw">Tweet</div></div>
+      <div class="day"><div class="day-name">Wed</div><div class="dp li">LinkedIn post</div><div class="dp tw">Twitter thread</div></div>
+      <div class="day"><div class="day-name">Thu</div><div class="dp bl">Blog article</div><div class="dp ig">IG caption</div></div>
+      <div class="day"><div class="day-name">Fri</div><div class="dp tw">Tweet</div><div class="dp li">LinkedIn post</div></div>
+      <div class="day"><div class="day-name">Sat</div><div class="dp ig">IG carousel</div><div class="dp tw">Thread</div></div>
+      <div class="day"><div class="day-name">Sun</div><div class="dp li">Long-form post</div></div>
+      <div class="day" style="background:var(--bg2);border-style:dashed"><div class="day-name">Rotate</div><div style="font-size:11px;color:var(--text3);margin-top:6px;line-height:1.5">Each gig 3–4 posts/week</div></div>
+    </div>
+    <hr>
+    <div class="label">Gig rotation logic</div>
+    <p style="font-size:13px;color:var(--text2);line-height:1.7">Weeks 1–2: Heavy push on <b style="color:var(--text)">Cold Emails</b> + <b style="color:var(--text)">Social Media</b> — fastest ROI.<br>Weeks 3–4: Shift to <b style="color:var(--text)">SEO Blog Posts</b> + <b style="color:var(--text)">Content Writing</b> — higher ticket.<br>Every post ends with a soft CTA to your Fiverr profile.</p>
+  </div>
+
+  <!-- STRATEGY -->
+  <div class="panel" id="tab-strategy">
+    <div class="label">Funnel architecture</div>
+    <div class="strat-card">
+      <div class="strat-title">📣 Top of funnel — awareness <span class="badge badge-tw">Twitter</span><span class="badge badge-ig">Instagram</span></div>
+      <div class="strat-desc">Short punchy content surfacing the problem your buyer has. Never pitch — only hook and intrigue.</div>
+    </div>
+    <div class="strat-card">
+      <div class="strat-title">💡 Middle of funnel — education <span class="badge badge-li">LinkedIn</span><span class="badge badge-bl">Blog</span></div>
+      <div class="strat-desc">Demonstrate expertise freely. If the free content is this good, the paid work must be exceptional.</div>
+    </div>
+    <div class="strat-card">
+      <div class="strat-title">→ Bottom of funnel — conversion <span class="badge badge-tw">All platforms</span></div>
+      <div class="strat-desc">Social proof, before/after stories. Always ends: "Need this? I'm on Fiverr → [your link]". One conversion post per 4.</div>
+    </div>
+    <div class="strat-card">
+      <div class="strat-title">🔄 Blog → Fiverr SEO loop <span class="badge badge-bl">Blog · Google</span></div>
+      <div class="strat-desc">Each blog post targets buyer-intent keywords. Ranks on Google → free traffic → Fiverr clicks. Compounds over time.</div>
+    </div>
+    <hr>
+    <div class="label">Power hooks</div>
+    <div class="hook">"Your cold email has 3 seconds. Here's what to do with them."</div>
+    <div class="hook">"I rewrote a client's email sequence. Open rate jumped 40%. Here's what changed."</div>
+    <div class="hook">"Nobody reads boring content. Here's how I write things people actually finish."</div>
+    <div class="hook">"Google doesn't rank bad blog posts. These 5 things are why yours might be invisible."</div>
+    <div class="hook">"Most social media copy fails in the first line. Here's the fix."</div>
+  </div>
+</div>
+
+<script>
+const API = 'https://content-agent-api-moev.onrender.com/generate';
+
+const PLATFORMS = [
+  { id:'twitter',   label:'Twitter/X',  badge:'badge-tw', type:'Social media copy',    format:'a Twitter thread of 4-5 tweets, each under 280 chars, numbered 1/ 2/ 3/ etc. End last tweet with Fiverr CTA.' },
+  { id:'linkedin',  label:'LinkedIn',   badge:'badge-li', type:'Social media copy',    format:'a LinkedIn post (200-300 words) with a strong hook first line, value-packed body, and soft CTA linking to Fiverr.' },
+  { id:'instagram', label:'Instagram',  badge:'badge-ig', type:'Social media copy',    format:'an Instagram caption (150-200 words) hooking line 1, delivering value, ending with CTA, then 15 relevant hashtags.' },
+  { id:'tiktok',    label:'TikTok',     badge:'badge-tk', type:'Social media copy',    format:'a punchy TikTok script (100-150 words) with scroll-stopping hook, fast value delivery, and Fiverr CTA.' },
+  { id:'blog',      label:'Blog',       badge:'badge-bl', type:'Blog post / Article',  format:'a blog post with: SEO title, meta description (150 chars), and 3 full paragraphs (300-350 words) targeting someone searching to hire a writer.' }
+];
+
+let gig = 'cold emails, outreach sequences, and newsletters';
+let gigType = 'Email / Outreach';
+let plat = 'Twitter/X';
+let tone = 'Authority';
+let bGig = 'cold emails, outreach sequences, and newsletters';
+let bGigType = 'Email / Outreach';
+let bTone = 'Authority';
+let bResults = {};
+
+const platFormat = {
+  'Twitter/X': 'a Twitter thread of 4-5 tweets, each under 280 chars, numbered 1/ 2/ 3/ etc. End last tweet with Fiverr CTA.',
+  'LinkedIn':  'a LinkedIn post (200-300 words) with a strong hook first line, value-packed body, and soft CTA linking to Fiverr.',
+  'Instagram': 'an Instagram caption (150-200 words) hooking line 1, delivering value, ending with CTA, then 15 relevant hashtags.',
+  'TikTok':    'a punchy TikTok script (100-150 words) with scroll-stopping hook, fast value delivery, and Fiverr CTA.',
+  'Blog':      'a blog post with: SEO title, meta description (150 chars), and 3 full paragraphs (300-350 words) targeting someone searching to hire a writer.'
+};
+
+function switchTab(e, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+function selGig(el, g, gt) {
+  el.closest('.gig-grid').querySelectorAll('.gig-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active'); gig = g; gigType = gt;
+}
+function selBatchGig(el, g, gt) {
+  el.closest('.gig-grid').querySelectorAll('.gig-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active'); bGig = g; bGigType = gt;
+  bResults = {};
+  document.getElementById('batch-out').innerHTML = '';
+  document.getElementById('batch-prog').innerHTML = '';
+}
+function selPlat(el, p) {
+  document.querySelectorAll('#plat-row .pill').forEach(b => b.classList.remove('active'));
+  el.classList.add('active'); plat = p;
+}
+function selTone(el, rowId) {
+  document.querySelectorAll('#' + rowId + ' .pill').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  if (rowId === 'tone-row') tone = el.textContent;
+  else bTone = el.textContent;
+}
+
+function buildOrder(g, fmt) {
+  return `Write ${fmt} to attract buying clients for my Fiverr gig: "${g}". Position me as an expert. End with a natural CTA to my Fiverr profile. Make the hook impossible to scroll past.`;
+}
+
+async function callAPI(order, contentType, t, wc) {
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order, content_type: contentType, tone: t, word_count: wc, extra: `Tone: ${t}. This is marketing content for MY Fiverr gig — funnel readers to Fiverr.` })
+  });
+  if (!res.ok) throw new Error('API ' + res.status);
+  const d = await res.json();
+  return d.content || '';
+}
+
+async function doSingle() {
+  const btn = document.getElementById('gen-btn');
+  const wc = parseInt(document.getElementById('wc').value);
+  const fmt = platFormat[plat] || platFormat['Twitter/X'];
+  btn.disabled = true; btn.textContent = '⏳ Generating...';
+  const out = document.getElementById('single-out');
+  out.innerHTML = `<div class="output"><div class="dots"><span></span><span></span><span></span></div><div style="font-size:12px;color:var(--text3);margin-top:4px">Up to 30s on cold start...</div></div>`;
+  try {
+    const text = await callAPI(buildOrder(gig, fmt), gigType, tone, wc);
+    const id = 'so' + Date.now();
+    out.innerHTML = `<div class="output">
+      <div class="output-header">
+        <span class="output-meta">${plat} · ${gig.substring(0,26)}...</span>
+        <button class="copy-btn" onclick="cp('${id}',this)">📋 Copy</button>
+      </div>
+      <div class="output-text" id="${id}">${esc(text)}</div>
+    </div>`;
+  } catch(e) {
+    out.innerHTML = `<div class="err">❌ ${e.message} — Render may be cold, wait 30s and retry.</div>`;
+  }
+  btn.disabled = false; btn.textContent = '✨ Generate content';
+}
+
+async function doBatch() {
+  const btn = document.getElementById('batch-btn');
+  btn.disabled = true; btn.textContent = '⏳ Running batch...';
+  bResults = {};
+  document.getElementById('batch-out').innerHTML = '';
+  document.getElementById('batch-prog').innerHTML = `
+    <div style="margin-top:1rem" class="label">Progress</div>
+    <div class="prog-grid">
+      ${PLATFORMS.map(p => `<div class="prog-item" id="prog-${p.id}">
+        <div class="pi">⏳</div><div class="pn">${p.label}</div>
+      </div>`).join('')}
+    </div>`;
+
+  await Promise.all(PLATFORMS.map(async (p) => {
+    const el = document.getElementById('prog-' + p.id);
+    el.classList.add('running');
+    el.querySelector('.pi').textContent = '🔄';
+    el.querySelector('.pn').textContent = '...';
+    try {
+      const wc = p.id === 'blog' ? 350 : 250;
+      const text = await callAPI(buildOrder(bGig, p.format), p.type, bTone, wc);
+      bResults[p.id] = text;
+      el.classList.remove('running'); el.classList.add('done');
+      el.querySelector('.pi').textContent = '✅';
+      el.querySelector('.pn').textContent = p.label;
+    } catch(e) {
+      bResults[p.id] = null;
+      el.classList.remove('running'); el.classList.add('fail');
+      el.querySelector('.pi').textContent = '❌';
+      el.querySelector('.pn').textContent = 'Error';
+    }
+  }));
+
+  const success = PLATFORMS.filter(p => bResults[p.id]);
+  let html = '<div class="batch-results">';
+  success.forEach(p => {
+    const id = 'br-' + p.id;
+    html += `<div class="output">
+      <div class="output-header">
+        <span class="output-meta"><span class="badge ${p.badge}">${p.label}</span> ${bGig.substring(0,26)}...</span>
+        <button class="copy-btn" onclick="cp('${id}',this)">📋 Copy</button>
+      </div>
+      <div class="output-text" id="${id}">${esc(bResults[p.id])}</div>
+    </div>`;
+  });
+  html += '</div>';
+  if (success.length > 1) html += `<button class="copy-all" onclick="copyAll()">📋 Copy all ${success.length} posts</button>`;
+  document.getElementById('batch-out').innerHTML = html;
+  btn.disabled = false; btn.textContent = '▶ Generate all 5 platforms at once';
+}
+
+function copyAll() {
+  const parts = PLATFORMS.filter(p => bResults[p.id])
+    .map(p => `=== ${p.label.toUpperCase()} ===\n${bResults[p.id]}`);
+  navigator.clipboard.writeText(parts.join('\n\n---\n\n')).then(() => {
+    event.target.textContent = '✅ All copied!';
+    setTimeout(() => { event.target.textContent = '📋 Copy all posts'; }, 2500);
+  });
+}
+
+function cp(id, btn) {
+  const t = document.getElementById(id)?.innerText || '';
+  navigator.clipboard.writeText(t).then(() => {
+    btn.textContent = '✅ Copied';
+    setTimeout(() => { btn.textContent = '📋 Copy'; }, 2000);
+  });
+}
+
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
